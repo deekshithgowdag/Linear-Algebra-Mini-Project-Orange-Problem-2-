@@ -1,0 +1,146 @@
+import numpy as np
+
+# Weather Data Matrix
+# Columns → [Temperature, Humidity, Rainfall]
+# Rows → Days
+A = np.array([
+    [30, 70, 5],
+    [32, 65, 0],
+    [28, 80, 10],
+    [31, 75, 2],
+    [29, 78, 6]
+])
+
+print("Weather Data Matrix A:\n", A)   
+  
+# ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+  
+
+ from sympy import Matrix
+
+# Convert numpy array to sympy Matrix to compute RREF
+rref_matrix, pivot_cols = Matrix(A).rref()
+
+# RREF helps identify independent columns (features)
+print("RREF of A:\n", rref_matrix)
+
+# Pivot columns represent independent variables
+print("Pivot Columns (Independent Features):", pivot_cols) 
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# Rank tells how many independent weather patterns exist
+rank = np.linalg.matrix_rank(A)
+
+print("Rank of Matrix:", rank)
+
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# Keep only independent columns based on pivot columns
+A_reduced = A[:, list(pivot_cols)]
+
+print("Reduced Matrix (Independent Features):\n", A_reduced)
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# Function to perform Gram-Schmidt Orthogonalization
+def gram_schmidt(V):
+    U = []
+    for v in V.T:
+        for u in U:
+            # Remove projection of v onto u
+            v = v - (np.dot(v, u) / np.dot(u, u)) * u
+        U.append(v)
+    return np.array(U).T
+
+# Apply Gram-Schmidt to get orthogonal basis
+orthogonal_basis = gram_schmidt(A_reduced)
+
+print("Orthogonal Basis:\n", orthogonal_basis)
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Step 6: Projection
+
+# Feature matrix (Humidity, Rainfall)
+X = A[:, 1:]   # shape (5,2)
+
+# Target vector (Temperature)
+b = A[:, 0]    # shape (5,)
+
+# Compute projection of b onto column space of X
+# Formula: Projection = X (X^T X)^-1 X^T b
+projection = X @ np.linalg.inv(X.T @ X) @ X.T @ b
+
+print("Projection of temperature onto feature space:\n", projection)
+
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# Use Humidity & Rainfall to predict Temperature
+
+# X = input features (Humidity, Rainfall)
+X = A[:, 1:]
+
+# y = output (Temperature)
+y = A[:, 0]
+
+# Add bias column (for better prediction model)
+X = np.c_[np.ones(X.shape[0]), X]
+
+# Least Squares formula: (X^T X)^-1 X^T y
+coeff = np.linalg.inv(X.T @ X) @ X.T @ y
+
+print("Model Coefficients:", coeff)
+
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# New input: [bias, humidity, rainfall]
+new_input = np.array([1, 72, 3])
+
+# Predicted temperature
+predicted_temp = new_input @ coeff
+
+print("Predicted Temperature:", predicted_temp)
+
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# Covariance matrix shows relationships between features
+cov_matrix = np.cov(A.T)
+
+# Eigenvalues and eigenvectors
+eigenvalues, eigenvectors = np.linalg.eig(cov_matrix)
+
+print("Eigenvalues:\n", eigenvalues)
+
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# Sort eigenvalues in descending order
+idx = np.argsort(eigenvalues)[::-1]
+
+# Select top eigenvectors (most important patterns)
+top_eigenvectors = eigenvectors[:, idx[:2]]
+
+print("Top Eigenvectors (Important Patterns):\n", top_eigenvectors)
+
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+print("\n--- FINAL OUTPUT ---")
+
+# Final results of the system
+print("Predicted Temperature:", predicted_temp)
+print("Rank of Data:", rank)
+print("Eigenvalues:", eigenvalues)
+  
